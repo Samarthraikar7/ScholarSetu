@@ -159,35 +159,29 @@ The frontend includes scholarship and scheme search, account registration and lo
 3. Use Atlas's application connection string as `MONGO_URI`. Replace its database name and credentials as instructed by Atlas, URL-encode special characters in the username/password, and keep the URI only in the backend host's environment settings.
 4. Confirm the production backend can connect before seeding. Never put `MONGO_URI` in frontend variables.
 
-### Backend on Render
+### Full app on Render (one URL)
 
-1. Create a Render Web Service from this repository and set its **Root Directory** to `backend`.
-2. Use `npm ci` as the build command and `npm start` as the start command. Render supplies `PORT`; the API listens on that value.
+The Render Web Service serves both the API and the built React app from the same origin. API requests use `/api`, so the frontend does not need a separate Vercel deployment or a production `VITE_API_URL`.
+
+1. Push the repository to GitHub and create one Render **Web Service** from it. Leave **Root Directory** blank so Render uses the repository root.
+2. Set **Build Command** to `npm run render-build` and **Start Command** to `npm start`.
 3. Add these environment variables in the Render dashboard:
    - `NODE_ENV=production`
    - `MONGO_URI` — the Atlas application URI
    - `JWT_SECRET` — a newly generated, random secret of at least 32 characters
    - `JWT_EXPIRES_IN` — for example `2h`
-   - `CLIENT_URL` — the exact deployed frontend origin, such as `https://your-app.vercel.app` (no trailing slash)
    - `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` — a unique admin identity and a strong password of at least 12 characters
-4. Deploy, then check `https://<service>.onrender.com/api/health`.
-5. From a Render Shell or another trusted environment using the same production environment variables, run `npm run seed:schemes` and then `npm run seed` once. Do not run these commands on every server start.
+4. In Atlas Network Access, allow the outbound IP addresses listed for the Render service's region. Keep Atlas credentials only in Render's backend environment variables.
+5. Deploy. The same `https://<service>.onrender.com` link serves the website, client-side routes, and API. Check `https://<service>.onrender.com/api/health`.
+6. Seed the catalog and admin account once using the production `MONGO_URI`, `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`: from the Render Shell run `npm --prefix backend run seed:schemes` and `npm --prefix backend run seed`. If your Render plan has no Shell, run these from a trusted local terminal with `backend/.env` temporarily configured for the production database, then restore the local development URI. Never run seed commands on every server start.
 
-### Frontend on Vercel
-
-1. Import the repository as a Vercel project and set **Root Directory** to `frontend` (enable access to files outside the root directory if prompted).
-2. Set the framework preset to Vite, build command to `npm run build`, and output directory to `dist`.
-3. Add `VITE_API_URL=https://<service>.onrender.com/api` to the Vercel environment variables for the required deployment environments, then deploy.
-4. The included `frontend/vercel.json` rewrites client-side routes to `index.html`, so paths such as `/admin/login` and `/scholarships` work on direct visits and page refreshes.
-5. Set the backend's `CLIENT_URL` to the exact Vercel origin. If you add a custom domain, update `CLIENT_URL` to that origin and redeploy the backend.
-
-`VITE_*` variables are embedded in the public frontend build: only put public configuration such as the API base URL there. Never put database credentials, JWT secrets, or admin passwords in frontend variables.
+Render's free web services may sleep when idle and take longer to answer the first request after inactivity. This is a hosting-plan limitation, not an app error.
 
 ### Deployment checklist
 
 - Keep all `.env` files and production secrets out of source control; use the hosting provider's secret environment-variable store.
 - Use HTTPS for the frontend and API, a strong unique JWT secret, and least-privilege Atlas credentials.
-- Keep CORS restricted to the deployed frontend origin using `CLIENT_URL`.
+- Keep CORS restricted to the configured `CLIENT_URL` if you later host the frontend on a separate origin.
 - Verify `/api/health`, registration/login, and the admin login after deployment. Create admin accounts through the seed command, not hard-coded credentials.
 - Set up provider logs/alerts and database backups, and rotate any secret that may have been exposed.
 #   S c h o l a r S e t u  
