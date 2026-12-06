@@ -78,6 +78,7 @@ function dateInput(value) {
 }
 
 function initialScholarship(item = {}) {
+  item = item ?? {};
   const rules = ruleForm(item.eligibility || {});
   return {
     name: item.name || '',
@@ -98,6 +99,7 @@ function initialScholarship(item = {}) {
 }
 
 function initialScheme(item = {}) {
+  item = item ?? {};
   return {
     name: item.name || '',
     level: item.level || 'Central',
